@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>🏠 Trasteros Familiares</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body { font-family: 'Space Grotesk', sans-serif; background: #0f1117; color: #e8e9ed; min-height: 100dvh; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .trastero-tab {
+      flex: 1; padding: 10px 8px; border-radius: 10px; font-size: 0.9rem; font-weight: 600;
+      text-align: center; cursor: pointer; transition: all .2s; border: 1.5px solid transparent;
+      color: #6b7280; background: transparent;
+    }
+    .trastero-tab.t1.active { background: #1e3a5f; color: #60a5fa; border-color: #1d4ed8; }
+    .trastero-tab.t2.active { background: #2d1f5e; color: #a78bfa; border-color: #6d28d9; }
+    .trastero-tab:not(.active) { background: transparent; }
+
+    .card-green  { border-color: #22c55e; background: linear-gradient(135deg, #0f2a1a 0%, #0f1117 100%); }
+    .card-yellow { border-color: #eab308; background: linear-gradient(135deg, #2a230f 0%, #0f1117 100%); }
+    .card-red    { border-color: #ef4444; background: linear-gradient(135deg, #2a0f0f 0%, #0f1117 100%); animation: pulse-red 2.5s ease-in-out infinite; }
+    @keyframes pulse-red {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+      50%       { box-shadow: 0 0 0 6px rgba(239,68,68,0.15); }
+    }
+    .badge-green  { background:#14532d; color:#4ade80; }
+    .badge-yellow { background:#422006; color:#facc15; }
+    .badge-red    { background:#450a0a; color:#f87171; }
+    .badge-t1 { background:#1e3a5f; color:#60a5fa; }
+    .badge-t2 { background:#2d1f5e; color:#a78bfa; }
+
+    .btn-qty {
+      width: 52px; height: 52px; border-radius: 12px; border: 1.5px solid #2d3040;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: 700; cursor: pointer;
+      transition: all .15s ease; user-select: none; -webkit-user-select: none;
+      background: #1a1d2e; color: #e8e9ed;
+    }
+    .btn-qty:active { transform: scale(0.9); }
+    .btn-minus:active { background: #450a0a; border-color: #ef4444; color: #f87171; }
+    .btn-plus:active  { background: #14532d; border-color: #22c55e; color: #4ade80; }
+
+    .toggle-track {
+      width: 52px; height: 28px; border-radius: 14px; background: #1a1d2e; border: 1.5px solid #2d3040;
+      position: relative; cursor: pointer; transition: background .2s; flex-shrink: 0;
+    }
+    .toggle-track.on { background: #1e3a5f; border-color: #3b82f6; }
+    .toggle-thumb {
+      width: 22px; height: 22px; border-radius: 11px; background: #4b5563;
+      position: absolute; top: 2px; left: 2px; transition: all .2s; box-shadow: 0 1px 4px #0006;
+    }
+    .toggle-track.on .toggle-thumb { left: 26px; background: #3b82f6; }
+
+    .search-input {
+      background: #1a1d2e; border: 1.5px solid #2d3040; color: #e8e9ed;
+      border-radius: 12px; padding: 12px 16px 12px 44px;
+      font-family: 'Space Grotesk', sans-serif; font-size: 1rem;
+      width: 100%; outline: none; transition: border-color .2s;
+    }
+    .search-input:focus { border-color: #3b82f6; }
+    .search-input::placeholder { color: #4b5563; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,.75);
+      backdrop-filter: blur(4px); display: flex; align-items: flex-end;
+      z-index: 100; opacity: 0; pointer-events: none; transition: opacity .25s;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal-sheet {
+      width: 100%; background: #1a1d2e; border-radius: 20px 20px 0 0;
+      border-top: 1.5px solid #2d3040; padding: 24px 20px 40px;
+      transform: translateY(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+    }
+    .modal-overlay.open .modal-sheet { transform: translateY(0); }
+    .modal-handle { width: 40px; height: 4px; background: #2d3040; border-radius: 2px; margin: 0 auto 20px; }
+
+    .form-input {
+      background: #0f1117; border: 1.5px solid #2d3040; color: #e8e9ed;
+      border-radius: 10px; padding: 12px 14px; font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem; width: 100%; outline: none; transition: border-color .2s;
+    }
+    .form-input:focus { border-color: #3b82f6; }
+    .form-label { font-size: 0.75rem; font-weight: 600; letter-spacing: .06em; color: #6b7280; text-transform: uppercase; margin-bottom: 6px; display: block; }
+
+    .modal-tab {
+      flex: 1; padding: 10px; border-radius: 8px; font-size: 0.85rem; font-weight: 600;
+      text-align: center; cursor: pointer; border: 1.5px solid #2d3040;
+      color: #6b7280; background: #0f1117; transition: all .15s;
+    }
+    .modal-tab.t1.active { background: #1e3a5f; color: #60a5fa; border-color: #1d4ed8; }
+    .modal-tab.t2.active { background: #2d1f5e; color: #a78bfa; border-color: #6d28d9; }
+
+    .btn-primary {
+      background: #3b82f6; color: #fff; border-radius: 12px; padding: 14px;
+      font-family: 'Space Grotesk', sans-serif; font-size: 1rem; font-weight: 600;
+      width: 100%; cursor: pointer; border: none; transition: all .15s;
+    }
+    .btn-primary:active { transform: scale(0.97); background: #2563eb; }
+    .btn-primary.t2 { background: #7c3aed; }
+    .btn-primary.t2:active { background: #6d28d9; }
+
+    .btn-danger {
+      background: transparent; color: #f87171; border: 1.5px solid #450a0a;
+      border-radius: 10px; padding: 10px; font-size: 0.875rem; font-weight: 600;
+      cursor: pointer; transition: all .15s; font-family: 'Space Grotesk', sans-serif;
+    }
+    .btn-danger:active { background: #450a0a; }
+
+    .spinner {
+      width: 36px; height: 36px; border: 3px solid #2d3040; border-top-color: #3b82f6;
+      border-radius: 50%; animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: #1a1d2e; border: 1.5px solid #2d3040; border-radius: 12px;
+      padding: 10px 18px; font-size: 0.9rem; font-weight: 500; z-index: 200;
+      transition: transform .3s cubic-bezier(.4,0,.2,1); white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .card-enter { animation: fadeUp .3s ease forwards; }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3040; border-radius: 4px; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="sticky top-0 z-50 px-4 pt-3 pb-2" style="background:#0f1117; border-bottom: 1.5px solid #1a1d2e;">
+  <div class="max-w-lg mx-auto">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h1 class="text-lg font-bold leading-none" style="letter-spacing:-.02em;">📦 Trasteros</h1>
+        <p class="text-xs mt-0.5" style="color:#4b5563;" id="status-label">Conectando…</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="conn-dot" class="w-2 h-2 rounded-full" style="background:#4b5563;"></span>
+        <button id="btn-add-open"
+          class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold"
+          style="background:#1e3a5f; color:#60a5fa; border:1.5px solid #1d4ed8;">
+          + Añadir
+        </button>
+      </div>
+    </div>
+    <!-- Selector trastero SIEMPRE VISIBLE -->
+    <div class="flex gap-2 p-1 rounded-xl" style="background:#1a1d2e; border:1.5px solid #2d3040;">
+      <button id="tab-t1" class="trastero-tab t1 active" onclick="switchTrastero('t1')">🏠 Trastero 1</button>
+      <button id="tab-t2" class="trastero-tab t2"        onclick="switchTrastero('t2')">🏡 Trastero 2</button>
+    </div>
+  </div>
+</header>
+
+<!-- BÚSQUEDA + TOGGLE -->
+<div class="sticky top-[105px] z-40 px-4 py-3 max-w-lg mx-auto" style="background:#0f1117;">
+  <div class="relative mb-3">
+    <svg class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4b5563" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+    </svg>
+    <input id="search-input" class="search-input" type="search" placeholder="Buscar producto, balda o estantería…" />
+  </div>
+  <div class="flex items-center justify-between px-3 py-2.5 rounded-xl" style="background:#1a1d2e; border:1.5px solid #2d3040;">
+    <div>
+      <p class="text-sm font-semibold leading-none">🛒 Modo Lista de la Compra</p>
+      <p class="text-xs mt-1" style="color:#6b7280;">Solo productos en rojo o amarillo</p>
+    </div>
+    <div id="toggle-compra" class="toggle-track" role="switch" aria-checked="false">
+      <div class="toggle-thumb"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RESUMEN -->
+<div class="px-4 pb-3 max-w-lg mx-auto">
+  <div class="flex items-center gap-2 mb-2">
+    <span id="active-indicator" class="w-3 h-3 rounded-full" style="background:#3b82f6;"></span>
+    <p id="active-name" class="text-sm font-bold" style="color:#60a5fa;">Trastero 1</p>
+  </div>
+  <div class="grid grid-cols-3 gap-2">
+    <div class="rounded-xl px-3 py-2 text-center" style="background:#14532d; border:1px solid #166534;">
+      <p class="text-xl font-bold mono" id="cnt-green">0</p>
+      <p class="text-xs" style="color:#4ade80;">OK</p>
+    </div>
+    <div class="rounded-xl px-3 py-2 text-center" style="background:#422006; border:1px solid #92400e;">
+      <p class="text-xl font-bold mono" id="cnt-yellow">0</p>
+      <p class="text-xs" style="color:#facc15;">Mínimo</p>
+    </div>
+    <div class="rounded-xl px-3 py-2 text-center" style="background:#450a0a; border:1px solid #991b1b;">
+      <p class="text-xl font-bold mono" id="cnt-red">0</p>
+      <p class="text-xs" style="color:#f87171;">Urgente</p>
+    </div>
+  </div>
+</div>
+
+<!-- LISTA -->
+<main class="px-4 pb-32 max-w-lg mx-auto">
+  <div id="loading-state" class="flex flex-col items-center justify-center py-20 gap-4">
+    <div class="spinner"></div>
+    <p style="color:#4b5563;">Conectando con Firebase…</p>
+  </div>
+  <div id="empty-state" class="hidden flex-col items-center justify-center py-20 gap-3 text-center">
+    <p style="font-size:3rem;">📭</p>
+    <p class="font-semibold text-lg" id="empty-msg">Este trastero está vacío</p>
+    <p style="color:#6b7280;" class="text-sm">Pulsa "+ Añadir" para registrar el primer producto</p>
+  </div>
+  <div id="no-results-state" class="hidden flex-col items-center justify-center py-20 gap-3 text-center">
+    <p style="font-size:3rem;">🔍</p>
+    <p class="font-semibold">Sin resultados</p>
+    <p style="color:#6b7280;" class="text-sm">Prueba con otro nombre, balda o estantería</p>
+  </div>
+  <div id="products-list" class="hidden flex flex-col gap-3"></div>
+</main>
+
+<!-- MODAL -->
+<div id="modal-add" class="modal-overlay">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <h2 id="modal-title" class="text-xl font-bold mb-4">Nuevo Producto</h2>
+    <div class="mb-4">
+      <label class="form-label">Trastero *</label>
+      <div class="flex gap-2">
+        <button id="modal-tab-t1" class="modal-tab t1 active" onclick="setModalTrastero('t1')">🏠 Trastero 1</button>
+        <button id="modal-tab-t2" class="modal-tab t2"        onclick="setModalTrastero('t2')">🏡 Trastero 2</button>
+      </div>
+    </div>
+    <div class="flex flex-col gap-4">
+      <div>
+        <label class="form-label">Nombre del producto *</label>
+        <input id="f-name" class="form-input" type="text" placeholder="Ej: Aceite Girasol 5L" maxlength="60" />
+      </div>
+      <div>
+        <label class="form-label">Estantería / Balda / Caja *</label>
+        <input id="f-location" class="form-input" type="text" placeholder="Ej: Estantería 2 – Balda 3" maxlength="80" />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="form-label">Cantidad actual *</label>
+          <input id="f-qty" class="form-input" type="number" min="0" placeholder="0" />
+        </div>
+        <div>
+          <label class="form-label">Stock mínimo *</label>
+          <input id="f-min" class="form-input" type="number" min="0" placeholder="1" />
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Unidad (opcional)</label>
+        <input id="f-unit" class="form-input" type="text" placeholder="Ej: ud, kg, L, pack…" maxlength="20" />
+      </div>
+    </div>
+    <div class="mt-5 flex flex-col gap-2">
+      <button id="btn-save" class="btn-primary">💾 Guardar Producto</button>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btn-cancel" class="btn-danger">Cancelar</button>
+        <button id="btn-delete" class="btn-danger hidden">🗑 Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+// ── Firebase: proyecto trastero-padres ──────────────────────
+// Ambos trasteros comparten la misma base de datos
+// pero usan rutas separadas: /trastero1/ y /trastero2/
+const firebaseConfig = {
+  apiKey:            "AIzaSyBAe_Y8ccu6mRUObbR222xD5cYbHwKUYts",
+  authDomain:        "trastero-padres.firebaseapp.com",
+  databaseURL:       "https://trastero-padres-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:         "trastero-padres",
+  storageBucket:     "trastero-padres.firebasestorage.app",
+  messagingSenderId: "718565137117",
+  appId:             "1:718565137117:web:90bacbc2d3b22391779934"
+};
+
+import { initializeApp }  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, push, update, remove, serverTimestamp }
+                          from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+// Cada trastero → su propia ruta en la BD
+const PATHS = {
+  t1: "trastero1/productos",
+  t2: "trastero2/productos",
+};
+
+const TRASTEROS = {
+  t1: { label: "Trastero 1", emoji: "🏠", color: "#60a5fa", indColor: "#3b82f6" },
+  t2: { label: "Trastero 2", emoji: "🏡", color: "#a78bfa", indColor: "#8b5cf6" },
+};
+
+// ── Estado ──────────────────────────────────────────────────
+let activeTrastero = "t1";
+let modalTrastero  = "t1";
+let allProducts    = {};
+let editingKey     = null;
+let searchQuery    = "";
+let shoppingMode   = false;
+let unsubscribeFn  = null;
+
+// ── DOM ─────────────────────────────────────────────────────
+const $list        = document.getElementById("products-list");
+const $loading     = document.getElementById("loading-state");
+const $empty       = document.getElementById("empty-state");
+const $emptyMsg    = document.getElementById("empty-msg");
+const $noResults   = document.getElementById("no-results-state");
+const $searchInput = document.getElementById("search-input");
+const $toggle      = document.getElementById("toggle-compra");
+const $modal       = document.getElementById("modal-add");
+const $modalTitle  = document.getElementById("modal-title");
+const $fName       = document.getElementById("f-name");
+const $fLoc        = document.getElementById("f-location");
+const $fQty        = document.getElementById("f-qty");
+const $fMin        = document.getElementById("f-min");
+const $fUnit       = document.getElementById("f-unit");
+const $btnSave     = document.getElementById("btn-save");
+const $btnCancel   = document.getElementById("btn-cancel");
+const $btnDelete   = document.getElementById("btn-delete");
+const $btnAddOpen  = document.getElementById("btn-add-open");
+const $statusLabel = document.getElementById("status-label");
+const $connDot     = document.getElementById("conn-dot");
+const $cntGreen    = document.getElementById("cnt-green");
+const $cntYellow   = document.getElementById("cnt-yellow");
+const $cntRed      = document.getElementById("cnt-red");
+const $activeName  = document.getElementById("active-name");
+const $activeInd   = document.getElementById("active-indicator");
+const $toast       = document.getElementById("toast");
+
+// ── Utilidades ───────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, ms = 2800) {
+  $toast.textContent = msg;
+  $toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $toast.classList.remove("show"), ms);
+}
+function getStatus(qty, min) {
+  if (qty >  min) return "green";
+  if (qty == min) return "yellow";
+  return "red";
+}
+function getStatusEmoji(s) {
+  return s === "green" ? "✅" : s === "yellow" ? "⚠️" : "🔴";
+}
+function escapeHtml(str) {
+  return String(str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── Cambiar trastero activo ──────────────────────────────────
+window.switchTrastero = function(key) {
+  if (key === activeTrastero) return;
+  activeTrastero = key;
+  allProducts = {};
+
+  document.getElementById("tab-t1").classList.toggle("active", key === "t1");
+  document.getElementById("tab-t2").classList.toggle("active", key === "t2");
+
+  const t = TRASTEROS[key];
+  $activeName.textContent     = t.label;
+  $activeName.style.color     = t.color;
+  $activeInd.style.background = t.indColor;
+  $emptyMsg.textContent       = `${t.label} está vacío`;
+
+  if (key === "t2") {
+    $btnAddOpen.style.background  = "#2d1f5e";
+    $btnAddOpen.style.color       = "#a78bfa";
+    $btnAddOpen.style.borderColor = "#6d28d9";
+  } else {
+    $btnAddOpen.style.background  = "#1e3a5f";
+    $btnAddOpen.style.color       = "#60a5fa";
+    $btnAddOpen.style.borderColor = "#1d4ed8";
+  }
+
+  showLoading();
+  subscribeToTrastero(key);
+};
+
+// ── Firebase listener ────────────────────────────────────────
+function subscribeToTrastero(key) {
+  if (unsubscribeFn) { unsubscribeFn(); unsubscribeFn = null; }
+  unsubscribeFn = onValue(ref(db, PATHS[key]), (snapshot) => {
+    if (key !== activeTrastero) return;
+    allProducts = snapshot.val() || {};
+    setConnected(true);
+    render();
+  }, (error) => {
+    console.error(error);
+    setConnected(false);
+    showToast("⚠️ Error de conexión con Firebase");
+  });
+}
+
+function setConnected(ok) {
+  $connDot.style.background = ok ? "#22c55e" : "#ef4444";
+  $statusLabel.textContent  = ok
+    ? `${TRASTEROS[activeTrastero].label} · Sincronizado`
+    : "Sin conexión";
+}
+
+function showLoading() {
+  $loading.classList.remove("hidden"); $loading.classList.add("flex");
+  $empty.classList.add("hidden");      $empty.classList.remove("flex");
+  $noResults.classList.add("hidden");  $noResults.classList.remove("flex");
+  $list.classList.add("hidden");
+  $list.innerHTML = "";
+}
+
+// ── Render ───────────────────────────────────────────────────
+function render() {
+  const q = searchQuery.toLowerCase();
+  const entries = Object.entries(allProducts).filter(([, p]) => {
+    const matchSearch = !q
+      || p.name.toLowerCase().includes(q)
+      || (p.location || "").toLowerCase().includes(q);
+    const matchShop = !shoppingMode || getStatus(Number(p.qty), Number(p.min)) !== "green";
+    return matchSearch && matchShop;
+  });
+
+  const allVals = Object.values(allProducts);
+  $cntGreen.textContent  = allVals.filter(p => getStatus(Number(p.qty), Number(p.min)) === "green").length;
+  $cntYellow.textContent = allVals.filter(p => getStatus(Number(p.qty), Number(p.min)) === "yellow").length;
+  $cntRed.textContent    = allVals.filter(p => getStatus(Number(p.qty), Number(p.min)) === "red").length;
+
+  $loading.classList.add("hidden"); $loading.classList.remove("flex");
+
+  const hasAny     = allVals.length > 0;
+  const hasResults = entries.length > 0;
+
+  $empty.classList.toggle("hidden", hasAny);
+  $empty.classList.toggle("flex",   !hasAny);
+  $noResults.classList.toggle("hidden", !(hasAny && !hasResults));
+  $noResults.classList.toggle("flex",   hasAny && !hasResults);
+  $list.classList.toggle("hidden", !hasResults);
+
+  if (!hasResults) { $list.innerHTML = ""; return; }
+
+  entries.sort(([, a], [, b]) => {
+    const order = { red: 0, yellow: 1, green: 2 };
+    return order[getStatus(Number(a.qty), Number(a.min))] - order[getStatus(Number(b.qty), Number(b.min))];
+  });
+
+  $list.innerHTML = entries.map(([key, p]) => renderCard(key, p)).join("");
+
+  $list.querySelectorAll("[data-action]").forEach(el => {
+    el.addEventListener("click", () => {
+      const { action, key } = el.dataset;
+      if (action === "inc")  changeQty(key, 1);
+      if (action === "dec")  changeQty(key, -1);
+      if (action === "edit") openEdit(key);
+    });
+  });
+}
+
+function renderCard(key, p) {
+  const qty       = Number(p.qty);
+  const min       = Number(p.min);
+  const status    = getStatus(qty, min);
+  const unit      = p.unit || "ud";
+  const t         = TRASTEROS[activeTrastero];
+  const badgeT    = activeTrastero === "t1" ? "badge-t1" : "badge-t2";
+  const statusTxt = status === "green" ? "OK" : status === "yellow" ? "Mínimo" : "Urgente";
+
+  return `
+  <div class="card-enter rounded-2xl border-2 p-4 card-${status}" style="border-style:solid;">
+    <div class="flex items-start justify-between gap-2 mb-3">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap mb-1">
+          <h3 class="font-bold text-base leading-tight">${escapeHtml(p.name)}</h3>
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full badge-${status}">${getStatusEmoji(status)} ${statusTxt}</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeT}">${t.emoji} ${t.label}</span>
+          <span class="text-xs" style="color:#6b7280;">📍 ${escapeHtml(p.location || "—")}</span>
+        </div>
+        <p class="text-xs mt-1" style="color:#4b5563;">Mínimo: <span class="mono font-semibold">${min} ${unit}</span></p>
+      </div>
+      <button data-action="edit" data-key="${key}"
+        class="p-2 rounded-xl flex-shrink-0"
+        style="background:#1a1d2e; border:1.5px solid #2d3040; color:#9ca3af;">✏️</button>
+    </div>
+    <div class="flex items-center justify-between">
+      <button data-action="dec" data-key="${key}" class="btn-qty btn-minus">−</button>
+      <div class="text-center">
+        <p class="mono font-bold" style="font-size:2rem; line-height:1;">${qty}</p>
+        <p class="text-xs mt-0.5" style="color:#6b7280;">${unit}</p>
+      </div>
+      <button data-action="inc" data-key="${key}" class="btn-qty btn-plus">+</button>
+    </div>
+  </div>`;
+}
+
+// ── CRUD ─────────────────────────────────────────────────────
+async function changeQty(key, delta) {
+  const p = allProducts[key];
+  if (!p) return;
+  const newQty = Math.max(0, Number(p.qty) + delta);
+  try {
+    await update(ref(db, `${PATHS[activeTrastero]}/${key}`), { qty: newQty, updatedAt: serverTimestamp() });
+  } catch(e) {
+    showToast("❌ Error al guardar. Comprueba la conexión.");
+    console.error(e);
+  }
+}
+
+async function saveProduct() {
+  const name = $fName.value.trim();
+  const loc  = $fLoc.value.trim();
+  const qty  = parseInt($fQty.value, 10);
+  const min  = parseInt($fMin.value, 10);
+  const unit = $fUnit.value.trim() || "ud";
+
+  if (!name || !loc || isNaN(qty) || isNaN(min)) { showToast("⚠️ Rellena todos los campos obligatorios"); return; }
+  if (qty < 0 || min < 0) { showToast("⚠️ Las cantidades no pueden ser negativas"); return; }
+
+  const data = { name, location: loc, qty, min, unit, updatedAt: serverTimestamp() };
+
+  try {
+    if (editingKey) {
+      await update(ref(db, `${PATHS[activeTrastero]}/${editingKey}`), data);
+      showToast("✅ Producto actualizado");
+    } else {
+      data.createdAt = serverTimestamp();
+      await push(ref(db, PATHS[modalTrastero]), data);
+      showToast(`✅ Añadido a ${TRASTEROS[modalTrastero].label}`);
+      if (modalTrastero !== activeTrastero) {
+        setTimeout(() => switchTrastero(modalTrastero), 500);
+      }
+    }
+    closeModal();
+  } catch(e) {
+    showToast("❌ Error al guardar. Revisa la conexión.");
+    console.error(e);
+  }
+}
+
+async function deleteProduct() {
+  if (!editingKey) return;
+  const nombre = allProducts[editingKey]?.name || "este producto";
+  if (!confirm(`¿Eliminar "${nombre}" de ${TRASTEROS[activeTrastero].label}? No se puede deshacer.`)) return;
+  try {
+    await remove(ref(db, `${PATHS[activeTrastero]}/${editingKey}`));
+    showToast("🗑 Producto eliminado");
+    closeModal();
+  } catch(e) {
+    showToast("❌ Error al eliminar"); console.error(e);
+  }
+}
+
+// ── Modal ────────────────────────────────────────────────────
+window.setModalTrastero = function(key) {
+  modalTrastero = key;
+  document.getElementById("modal-tab-t1").classList.toggle("active", key === "t1");
+  document.getElementById("modal-tab-t2").classList.toggle("active", key === "t2");
+  $btnSave.className = key === "t2" ? "btn-primary t2" : "btn-primary";
+};
+
+function openAdd() {
+  editingKey = null;
+  $modalTitle.textContent = "Nuevo Producto";
+  $fName.value = $fLoc.value = $fQty.value = $fMin.value = $fUnit.value = "";
+  $btnDelete.classList.add("hidden");
+  setModalTrastero(activeTrastero);
+  $modal.classList.add("open");
+  setTimeout(() => $fName.focus(), 350);
+}
+
+function openEdit(key) {
+  const p = allProducts[key];
+  if (!p) return;
+  editingKey = key;
+  $modalTitle.textContent = "Editar Producto";
+  $fName.value = p.name;
+  $fLoc.value  = p.location || "";
+  $fQty.value  = p.qty;
+  $fMin.value  = p.min;
+  $fUnit.value = p.unit || "";
+  $btnDelete.classList.remove("hidden");
+  setModalTrastero(activeTrastero);
+  $modal.classList.add("open");
+}
+
+function closeModal() { $modal.classList.remove("open"); }
+
+// ── Eventos ──────────────────────────────────────────────────
+$btnAddOpen.addEventListener("click", openAdd);
+$btnCancel.addEventListener("click",  closeModal);
+$btnSave.addEventListener("click",    saveProduct);
+$btnDelete.addEventListener("click",  deleteProduct);
+$modal.addEventListener("click", (e) => { if (e.target === $modal) closeModal(); });
+$searchInput.addEventListener("input", (e) => { searchQuery = e.target.value; render(); });
+$toggle.addEventListener("click", () => {
+  shoppingMode = !shoppingMode;
+  $toggle.classList.toggle("on", shoppingMode);
+  $toggle.setAttribute("aria-checked", shoppingMode);
+  render();
+});
+
+let touchStartY = 0;
+document.getElementById("modal-add").querySelector(".modal-sheet").addEventListener("touchstart", e => {
+  touchStartY = e.touches[0].clientY;
+}, { passive: true });
+document.getElementById("modal-add").querySelector(".modal-sheet").addEventListener("touchend", e => {
+  if (e.changedTouches[0].clientY - touchStartY > 80) closeModal();
+}, { passive: true });
+
+// ── Arranque ─────────────────────────────────────────────────
+subscribeToTrastero("t1");
+</script>
+</body>
+</html>
